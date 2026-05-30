@@ -1,0 +1,66 @@
+---------------------------------------------------------------------------------------------------
+Version: 2.0.1
+Date: 30.05.2026
+  Bugfixes:
+    - Preserve train interrupts and train-group membership when upgrading. In 2.0 the
+      simplified train.schedule omits interrupts/groups, so they were being lost during
+      the carriage swap; they are now captured from the full schedule on summon and
+      restored when the train is released back to its route.
+---------------------------------------------------------------------------------------------------
+Version: 2.0.0
+Date: 30.05.2026
+  Features:
+    - Updated for Factorio 2.0 / Space Age.
+    - Cargo, fuel, equipment, and the swapped-in rolling stock now preserve item quality.
+  Bugfixes:
+    - Fixed load and runtime crashes caused by the 2.0 API changes (global -> storage,
+      prototypes.item, train manager, object-destroyed event, collision masks, burner
+      fuel, inventory contents/filters, and the renamed logistic-chest crafting recipes).
+    - Guard against create_entity returning nil when replacing a carriage.
+  Changes:
+    - Removed the obsolete base-game infinity-chest shadow graphic layer (no longer ships
+      with the "hr-" prefix in 2.0).
+---------------------------------------------------------------------------------------------------
+Version: 1.0.5
+Date: 29.07.2023
+  Translation:
+    - German language localization added by ST-DDT.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.4
+Date: 12.02.2023
+  Bugfixes:
+    - Upgrader temporary stop wasn't removed if another stop was added after.
+    - Respect train limits on upgrader station.
+    - Fix a crash if active upgrader stop settings are modified.
+  Changes:
+    - Allow upgrader chests within 2 tiles of train stop.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.3
+Date: 02.01.2023
+  Bugfixes:
+    - Remove residual fuel incompatible with new locomotive.
+    - Transfer fuel contents in equipment grid generators.
+  Changes:
+    - If new item already has pre-installed equipment grid, use that instead.
+    - Increase reciever chest inventory slots.
+    - Don't replace fuel type without at least half a stack of the new type.
+    - Preserve replaced fuel in receiver chests.
+    - Preserve excess inventory when downgrading cargo wagon capacity.
+    - Preserve old equipment in chest if it can't be installed.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.2
+Date: 13.12.2022
+  Bugfixes:
+    - Fix a problem with scheduling trains on SE space elevators.
+  Optimization:
+    - Reduce disruptions by unreachable upgrade stations.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.1
+Date: 07.12.2022
+  Bugfixes:
+    - Preserve fluid contents of upgraded fluid wagons.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.0
+Date: 04.12.2022
+  Features:
+    - Original release.
