@@ -6,6 +6,17 @@ local carriage_inventories = {
 }
 
 
+-- 2.1: LuaItemPrototype::fuel_category was replaced by fuel_categories (an array of
+-- category names); a burner accepts the item if it burns any one of them.
+local function burner_accepts(burner, item_proto)
+  local cats = item_proto.fuel_categories
+  if (cats == nil) then return false end
+  for _, cat in pairs(cats) do
+    if (burner.fuel_categories[cat] == true) then return true end
+  end
+  return false
+end
+
 function normalize_distance(distance)
   return (math.ceil(2 * distance))
 end
@@ -375,12 +386,11 @@ function do_upgrade_one_carriage(train, station, car, proto, item_grid, quality)
 
   -- UPDATE NOTE: In 2.0 LuaBurner::currently_burning reads as an ItemIDAndQualityIDPair
   -- ({name = LuaItemPrototype, quality = LuaQualityPrototype}) rather than a bare
-  -- LuaItemPrototype, so the fuel category is now reached via burner_current.name.
+  -- LuaItemPrototype, so the fuel categories are now reached via burner_current.name.
   -- The pair can be written straight back (it matches the ItemWithQualityID write shape).
   if ((newcar.burner ~= nil) and newcar.burner.valid and
       (burner_current ~= nil) and (burner_current.name ~= nil) and
-      (burner_current.name.fuel_category ~= nil) and
-	  (newcar.burner.fuel_categories[burner_current.name.fuel_category] == true)) then
+      burner_accepts(newcar.burner, burner_current.name)) then
 	newcar.burner.currently_burning = burner_current
 	if (burner_remaining ~= nil) then
 	  newcar.burner.remaining_burning_fuel = burner_remaining
@@ -564,9 +574,8 @@ function try_upgrade_one_carriage(carriage, train, station, doit)
 			end
 	      end
 
-		  if ((burner ~= nil) and (item_proto.fuel_category ~= nil) and
-			  (item_proto.fuel_value > 0) and
-			  (burner.fuel_categories[item_proto.fuel_category] == true)) then
+		  if ((burner ~= nil) and (item_proto.fuel_value > 0) and
+			  burner_accepts(burner, item_proto)) then
 			if (fuel_supply == nil) then fuel_supply = { } end
 			local old_count = fuel_supply[supply_name]
 			if (old_count ~= nil) then

@@ -2,7 +2,7 @@
 
 Easily automate the replacement of large numbers of active locomotives and wagons in your rail system. Useful in combination with mods that add multiple tiers of locomotives or wagons (Bob's, Krastorio 2, Space Exploration trains, Electric Trains, etc.).
 
-This repository contains a **Factorio 2.0 / Space Age** port of the original [Train Upgrader](https://mods.factorio.com/mod/train-upgrader) mod by **Anachrony**, which targeted Factorio 1.1.
+This repository contains a **Factorio 2.1 / Space Age** port of the original [Train Upgrader](https://mods.factorio.com/mod/train-upgrader) mod by **Anachrony**, which targeted Factorio 1.1.
 
 ## How it works
 
@@ -29,7 +29,7 @@ Preserved across the swap:
 
 ## Compatibility
 
-- Requires Factorio `>= 2.0`.
+- Requires Factorio `>= 2.1`.
 - Works with train-manager mods such as **LTN** — use a plain train stop for the upgrader station.
 - Optional integration with **nullius**, **LogisticTrainNetwork**, and **PickerDollies**.
 - Rolling stock must be size-compatible to be swapped (same carriage type and matching collision/selection box).
@@ -53,4 +53,4 @@ luacheck train-upgrader/scripts train-upgrader/prototypes train-upgrader/*.lua
 ## Credits
 
 - Original mod and design: **Anachrony**
-- Factorio 2.0 / Space Age port: this repository
+- Factorio 2.0 / 2.1 / Space Age port: this repository

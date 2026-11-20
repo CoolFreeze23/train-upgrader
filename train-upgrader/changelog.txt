@@ -1,4 +1,16 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.0
+Date: 2026-11-21
+  Changes:
+    - Updated for Factorio 2.1. Requires base 2.1.0 or newer.
+  Bugfixes:
+    - Fixed a script error whenever a train with a locomotive was checked against an upgrader
+      station: 2.1 replaced the item fuel category with a list of fuel categories. Supplied fuel
+      (and the fuel left burning in a swapped locomotive) is now accepted when the burner takes
+      any of the item's categories.
+    - Fixed loading together with nullius: the supplier and receiver recipes use the 2.1 recipe
+      categories list.
+---------------------------------------------------------------------------------------------------
 Version: 2.0.2
 Date: 2026-07-26
   Bugfixes:
