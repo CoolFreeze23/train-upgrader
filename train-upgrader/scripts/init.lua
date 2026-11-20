@@ -6,14 +6,8 @@ function init_tu()
   end
 end
 
-script.on_init(
-  function()
-	init_tu()
-  end
-)
-
-script.on_load(
-  function()
-	init_tu()
-  end
-)
+-- UPDATE NOTE: remote.call is forbidden inside on_load, so the PickerDollies
+-- blacklist is registered from on_init and on_configuration_changed only (the
+-- latter also covers the dollies mod being added to an existing save).
+script.on_init(init_tu)
+script.on_configuration_changed(init_tu)

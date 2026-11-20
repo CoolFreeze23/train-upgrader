@@ -1,4 +1,36 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.0.2
+Date: 2026-07-26
+  Bugfixes:
+    - Fixed the duplicate-station-name check: 2.0's TrainStopFilter field is station_name, not
+      name. The broken filter made every upgrader stop rename itself whenever the force owned
+      two or more train stops of any name.
+    - Fixed a crash when an upgrader's train stop is removed: validate_station kept running
+      against the invalid stop after tearing the station down.
+    - Fixed a potential crash in release_train_schedule when a summoned train's schedule was
+      cleared mid-flight.
+    - Trains routed through an upgrader stop by the player (without being summoned) no longer
+      lose their train group and schedule interrupts when a carriage is swapped.
+    - If the replacement carriage cannot be placed, the original carriage is recreated in place
+      (previously its cargo, equipment grid, fluids and fuel were silently deleted) and the
+      supplier/receiver chest transactions are refunded.
+    - The PickerDollies blacklist is no longer registered from on_load, where remote.call is
+      forbidden (crashed on save load whenever a dollies mod was present); it now registers
+      from on_init and on_configuration_changed.
+    - Restored the chest drop shadow: 2.0 only renamed the base-game sheet (dropped the hr-
+      prefix); the file itself still exists.
+  Changes:
+    - Also handle script_raised_built and on_entity_cloned so stations built by other mods or
+      cloned (e.g. by Space Exploration) register correctly.
+    - Optional dependency now points at even-pickier-dollies, the 2.0 successor that provides
+      the PickerDollies remote interface; base dependency raised to 2.0.36 (first version with
+      the LuaSchedule API this mod relies on).
+  Optimizations:
+    - Filter grouping now also distinguishes the ItemFilter comparator.
+    - Cheaper station ticking: full-schedule capture moved behind the early-outs, summon delay
+      table hoisted, train count taken with #, supplier item-stack lookups skipped on scan-only
+      passes, and misc dead code removed.
+---------------------------------------------------------------------------------------------------
 Version: 2.0.1
 Date: 30.05.2026
   Bugfixes:

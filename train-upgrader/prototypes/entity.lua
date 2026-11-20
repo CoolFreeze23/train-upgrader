@@ -8,11 +8,9 @@ supplier.inventory_size = 20
 -- UPDATE NOTE: "with_filters_and_bar" is still a valid ContainerPrototype::inventory_type
 -- in 2.0 (2.0 only added the extra "normal" option), so this is unchanged.
 supplier.inventory_type = "with_filters_and_bar"
--- UPDATE NOTE: Factorio 2.0 removed the duplicated "hr-" graphics variants and
--- reorganized __base__/graphics/entity/infinity-chest/, so the old
--- "hr-infinity-chest-shadow.png" shadow layer no longer exists and would crash on
--- load. Dropping that base-game shadow layer; the mod's own sprite already includes
--- the chest art.
+-- UPDATE NOTE: Factorio 2.0 only dropped the "hr-" filename prefix; the shadow
+-- sheet still ships as infinity-chest-shadow.png at the same 116x48 resolution,
+-- so the original drop shadow is kept under its renamed path.
 supplier.picture = { layers = {
   {
     filename = "__train-upgrader__/graphics/entity/supplier.png",
@@ -20,6 +18,15 @@ supplier.picture = { layers = {
     width = 68,
     height = 84,
     shift = util.by_pixel(0, -1),
+    scale = 0.5
+  },
+  {
+    filename = "__base__/graphics/entity/infinity-chest/infinity-chest-shadow.png",
+    priority = "extra-high",
+    width = 116,
+    height = 48,
+    shift = util.by_pixel(12, 6),
+    draw_as_shadow = true,
     scale = 0.5
   }
 }}

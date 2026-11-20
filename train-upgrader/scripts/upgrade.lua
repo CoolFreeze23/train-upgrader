@@ -1,4 +1,4 @@
-carriage_inventories = {
+local carriage_inventories = {
   defines.inventory.fuel,
   defines.inventory.burnt_result,
   defines.inventory.cargo_wagon,
@@ -131,6 +131,9 @@ local function filter_group_key(filter)
       key = key .. "\0" .. tostring(q)
     end
   end
+  if ((filter ~= nil) and (filter.comparator ~= nil)) then
+    key = key .. "\1" .. tostring(filter.comparator)
+  end
   return key
 end
 
@@ -158,7 +161,6 @@ function restore_inventory(car, contents, station)
 		  local totals = { }
 		  local repr = { }
 		  local order = { }
-		  local different = 0
 		  for i = 1, entry.slots do
 		    local filter = entry.filters[i]
 			local key = filter_group_key(filter)
@@ -166,7 +168,6 @@ function restore_inventory(car, contents, station)
 			  totals[key] = 1
 			  repr[key] = filter
 			  order[#order + 1] = key
-			  different = different + 1
 			else
 			  totals[key] = totals[key] + 1
 			end
@@ -309,6 +310,19 @@ function do_upgrade_one_carriage(train, station, car, proto, item_grid, quality)
   local sched = train.schedule
   local oldid = train.id
   local manual = train.manual_mode
+  local oldname = car.name
+  local oldquality = car.quality
+
+  -- UPDATE NOTE: train.schedule is the simplified 2.0 view; capture interrupts and
+  -- group membership here too so trains WITHOUT a pending record (players routing
+  -- their own trains through the stop) keep them across the destroy/recreate.
+  local full_interrupts = nil
+  local full_group = nil
+  local full = train.get_schedule()
+  if (full ~= nil) then
+    full_group = full.group
+    full_interrupts = full.get_interrupts()
+  end
 
   local burner_current = nil
   local burner_remaining = nil
@@ -324,12 +338,19 @@ function do_upgrade_one_carriage(train, station, car, proto, item_grid, quality)
     fluid_content = car.get_fluid_contents()
   end
 
-  if (not car.destroy{raise_destroy=true}) then return end
+  if (not car.destroy{raise_destroy=true}) then return false end
+  local upgraded = true
   local newcar = surface.create_entity{name=proto.name, position=pos,
       force=frc, raise_built=true, orientation=orient, color=clr, quality=quality}
-  -- UPDATE NOTE: defensive nil check; create_entity can return nil and the old code
-  -- would then crash on the connect_rolling_stock calls below.
-  if (newcar == nil) then return end
+  -- UPDATE NOTE: if the replacement cannot be placed, recreate the ORIGINAL carriage
+  -- on the spot it just vacated instead of silently deleting its cargo, grid, fluids
+  -- and fuel, and report failure so the caller can refund the chest transactions.
+  if (newcar == nil) then
+    upgraded = false
+    newcar = surface.create_entity{name=oldname, position=pos,
+        force=frc, raise_built=true, orientation=orient, color=clr, quality=oldquality}
+    if (newcar == nil) then return false end
+  end
 
   if (front ~= nil) then
     newcar.connect_rolling_stock(defines.rail_direction.front)
@@ -373,13 +394,22 @@ function do_upgrade_one_carriage(train, station, car, proto, item_grid, quality)
   
   local newtrain = newcar.train
   if (newtrain ~= nil) then
-    newtrain.schedule = sched
+    if (sched ~= nil) then newtrain.schedule = sched end
 	newtrain.manual_mode = manual
 	if (pending ~= nil) then
 	  pending.train = newtrain
       station.pending[newtrain.id] = pending
+	else
+	  -- no pending record means release_train_schedule will never restore these
+	  local newfull = newtrain.get_schedule()
+	  if (full_group ~= nil) then
+	    newfull.group = full_group
+	  elseif ((full_interrupts ~= nil) and (#full_interrupts > 0)) then
+	    newfull.set_interrupts(full_interrupts)
+	  end
 	end
   end
+  return upgraded
 end
 
 
@@ -496,6 +526,10 @@ function try_upgrade_one_carriage(carriage, train, station, doit)
   if ((burner ~= nil) and (not burner.valid)) then burner = nil end
   if (not (upgradeable or (burner ~= nil))) then return false end
 
+  local place_items = nil
+  if (upgradeable) then
+    place_items = carriage.prototype.items_to_place_this
+  end
   local same = false
   local new_entity = nil
   local new_item = nil
@@ -516,7 +550,7 @@ function try_upgrade_one_carriage(carriage, train, station, doit)
 		  if (upgradeable and (item_proto.place_result ~= nil) and
 			  compatible_carriage(carriage, item_proto.place_result)) then
 		    local matches = false
-		    for _,item in pairs(carriage.prototype.items_to_place_this) do
+		    for _,item in pairs(place_items) do
 			  if (item.name == supply_name) then
 			    matches = true
 			  end
@@ -549,24 +583,32 @@ function try_upgrade_one_carriage(carriage, train, station, doit)
     local item_grid = nil
 	-- UPDATE NOTE: capture the supplied item's quality (2.0) so the swapped-in rolling
 	-- stock keeps it, and so we remove the matching quality from the supplier chest.
+	-- Only needed when actually performing the swap.
 	local new_quality = nil
-	local new_stack = new_inv.find_item_stack(new_item)
-	if (new_stack ~= nil) then
-	  new_quality = new_stack.quality
-	  if (doit and (new_stack.grid ~= nil)) then
-	    item_grid = record_grid(new_stack.grid)
+	if (doit) then
+	  local new_stack = new_inv.find_item_stack(new_item)
+	  if (new_stack ~= nil) then
+	    new_quality = new_stack.quality
+	    if (new_stack.grid ~= nil) then
+	      item_grid = record_grid(new_stack.grid)
+	    end
 	  end
 	end
 
     for _,s in pairs(station.receivers) do
 	  local receive_inv = s.get_inventory(defines.inventory.chest)
 	  if (receive_inv ~= nil) then
-		for _,item in pairs(carriage.prototype.items_to_place_this) do
+		for _,item in pairs(place_items) do
 		  if (receive_inv.can_insert(item)) then
 			if (doit and (new_inv.remove({name=new_item, count=1, quality=new_quality}) > 0)) then
 			  receive_inv.insert(item)
-			  do_upgrade_one_carriage(train, station,
-				  carriage, new_entity, item_grid, new_quality)
+			  if (not do_upgrade_one_carriage(train, station,
+				  carriage, new_entity, item_grid, new_quality)) then
+				-- placement failed and the original carriage was restored:
+				-- refund the upgrade item and take back the banked old item
+				new_inv.insert({name=new_item, count=1, quality=new_quality})
+				receive_inv.remove(item)
+			  end
 			end
 			return true
 		  end

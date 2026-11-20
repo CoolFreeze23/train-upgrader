@@ -11,13 +11,6 @@ end
 
 function insert_train_schedule(train, station)
   if ((not train.valid) or train.manual_mode) then return false end
-  -- UPDATE NOTE: In 2.0 train.schedule is a SIMPLIFIED view that omits interrupts and
-  -- train-group membership (see LuaTrain::get_schedule). Because upgrading destroys and
-  -- recreates the train, those would be lost. Capture them now from the full LuaSchedule
-  -- and stash them in the pending record so release_train_schedule can restore them.
-  local full = train.get_schedule()
-  local saved_interrupts = full.get_interrupts()
-  local saved_group = full.group
   local sched = train.schedule
   if (sched == nil) then return false end
   local stop_name = station.stop.backer_name
@@ -27,6 +20,14 @@ function insert_train_schedule(train, station)
     if (special_stop(r)) then return false end
   end
 
+  -- UPDATE NOTE: In 2.0 train.schedule is a SIMPLIFIED view that omits interrupts and
+  -- train-group membership (see LuaTrain::get_schedule). Because upgrading destroys and
+  -- recreates the train, those would be lost. Capture them now from the full LuaSchedule
+  -- and stash them in the pending record so release_train_schedule can restore them.
+  -- (Captured after the early-outs above so the rejected calls stay cheap.)
+  local full = train.get_schedule()
+  local saved_interrupts = full.get_interrupts()
+  local saved_group = full.group
   local ind = hi + 1
   sched.records[ind] = { station = stop_name,
       wait_conditions = {{type="time", compare_type="and", ticks=36007}} }
@@ -50,6 +51,8 @@ function release_train_schedule(train, station)
   local pending = station.pending[train.id]
   station.pending[train.id] = nil
   local sched = train.schedule
+  -- a player can clear a summoned train's schedule mid-flight; nothing to unwind then
+  if ((sched == nil) or (sched.records == nil)) then return end
   local name = nil
   if (station.stop.valid) then
     name = station.stop.backer_name
@@ -121,7 +124,7 @@ function init_station(entity, unit_list, supplier_list, receiver_list)
   -- now go through LuaTrainManager (game.train_manager). Filter by name + force to
   -- preserve the original force-wide "are there other stops with this name?" check.
   local stops = game.train_manager.get_train_stops{
-      name = entity.backer_name, force = entity.force}
+      station_name = entity.backer_name, force = entity.force}
   if (stops[2] ~= nil) then
     entry.old_name = entity.backer_name
 	entity.backer_name = "Train_Updater_" .. entity.unit_number

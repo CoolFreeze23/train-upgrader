@@ -1,6 +1,7 @@
 function validate_station(station)
   if (not station.stop.valid) then
     destroy_station(station, nil)
+    return true
   end
   for u, e in pairs(station.units) do
     if (not e.valid) then
@@ -41,14 +42,15 @@ function check_pending(station)
   return false
 end
 
+local summon_delays = { 360, 1200, 3600 }
+
 function summon_train(station)
   local train = station.train_set[station.train_index]
   if ((not train.valid) or train.manual_mode) then return end
   if (not upgrade_any_carriage(train, station, false)) then return end
 
   if (station.last_summon > 0) then
-    local delay_table = { 360, 1200, 3600 }
-    local delay = delay_table[station.pending_count]
+    local delay = summon_delays[station.pending_count]
 	station.hold = true
 	if (delay == nil) then return end
 	if (game.tick < (station.last_summon + delay)) then return end
@@ -78,9 +80,7 @@ function update_train_set(station)
   station.last_refresh = game.tick
 
   if (station.train_set ~= nil) then
-	while (station.train_set[station.train_count + 1] ~= nil) do
-	  station.train_count = station.train_count + 1
-	end
+    station.train_count = #station.train_set
   end
   return true
 end

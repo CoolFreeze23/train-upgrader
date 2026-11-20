@@ -90,13 +90,13 @@ function entity_built(event)
   -- `created_entity` to `entity` in 2.0.
   entity_added(event.entity)
 end
-function entity_raised(event)
-  entity_added(event.entity)
-end
 
 script.on_event(defines.events.on_built_entity, entity_built)
 script.on_event(defines.events.on_robot_built_entity, entity_built)
-script.on_event(defines.events.script_raised_revive, entity_raised)
+script.on_event(defines.events.script_raised_built, entity_built)
+script.on_event(defines.events.script_raised_revive, entity_built)
+script.on_event(defines.events.on_entity_cloned,
+  function(event) entity_added(event.destination) end)
 
 
 function entity_removed(event)
